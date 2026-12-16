@@ -1,0 +1,11 @@
+/target/
+/tmp/
+/dist/
+.env
+.env.*
+*.local.*
+*.log
+*.lock.tmp
+/.idea/
+/.vscode/
+__pycache__/
