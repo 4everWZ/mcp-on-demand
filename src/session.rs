@@ -128,10 +128,7 @@ impl Session {
             }
             _ => {}
         }
-        if self.ready {
-            return self.forward(&msg);
-        }
-        if self.worker.is_none()
+        if (self.worker.is_none() || self.ready)
             && !self.starting
             && self.announced
             && let Some(key) = catalog::cacheable(&msg, &self.options)
@@ -141,6 +138,9 @@ impl Session {
                 .and_then(|c| c.lookup(&key, &self.options))
         {
             return result(id, hit);
+        }
+        if self.ready {
+            return self.forward(&msg);
         }
         if msg.get("id").is_none() && self.worker.is_none() && !self.starting {
             return Ok(());

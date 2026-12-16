@@ -13,6 +13,8 @@ mcp-on-demand serve [OPTIONS] -- PROGRAM [ARGS...]
   --refresh        Ignore the disk catalog on this launch
 
 mcp-on-demand entry [OPTIONS] -- PROGRAM [ARGS...]    Emit CC Switch JSON
+mcp-on-demand wrap INPUT.json OUTPUT.json NAME [OPTIONS]   Wrap one entry and dedupe
+mcp-on-demand catalogs                                Show cached server versions
 mcp-on-demand audit FILE...                         Check JSON or Codex TOML
 mcp-on-demand dedupe INPUT.json OUTPUT.json         Save a cleaned copy (new file)
 mcp-on-demand version                               Print the launcher version

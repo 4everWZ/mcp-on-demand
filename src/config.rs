@@ -138,6 +138,15 @@ pub fn dedupe(args: &[String]) -> io::Result<()> {
     let [input, output] = args else {
         return Err(invalid("dedupe INPUT.json OUTPUT.json"));
     };
+    export(input, output, None)
+}
+pub fn wrap(args: &[String]) -> io::Result<()> {
+    let [input, output, name, flags @ ..] = args else {
+        return Err(invalid("wrap INPUT.json OUTPUT.json NAME [OPTIONS]"));
+    };
+    export(input, output, Some((name, flags)))
+}
+fn export(input: &str, output: &str, target: Option<(&str, &[String])>) -> io::Result<()> {
     if ![input, output]
         .iter()
         .all(|s| s.to_lowercase().ends_with(".json"))
@@ -146,7 +155,40 @@ pub fn dedupe(args: &[String]) -> io::Result<()> {
     }
     let mut v = read(Path::new(input))?;
     let k = section(&v)?;
-    let changes = clean(v[k].as_object_mut().unwrap());
+    let servers = v[k].as_object_mut().unwrap();
+    if let Some((name, flags)) = target {
+        let row = servers
+            .get_mut(name)
+            .ok_or_else(|| invalid("Unknown server name"))?;
+        let original = identity(row)
+            .ok_or_else(|| invalid("Expected a stdio command and string arguments"))?;
+        if !original.enabled || original.wrapper.is_some() {
+            return Err(invalid("Server is disabled or already wrapped"));
+        }
+        if flags.iter().any(|f| f == "--") {
+            return Err(invalid("wrap reads the command from the selected entry"));
+        }
+        let mut options = flags.to_vec();
+        if let Some(env) = row["env"].as_object() {
+            for key in env.keys() {
+                options.extend(["--vary-env".into(), key.clone()]);
+            }
+        }
+        for item in row["env_vars"].as_array().into_iter().flatten() {
+            if let Some(key) = item.as_str().or_else(|| item["name"].as_str()) {
+                options.extend(["--vary-env".into(), key.to_string()]);
+            }
+        }
+        options.extend(["--".into(), row["command"].as_str().unwrap().to_owned()]);
+        for arg in row["args"].as_array().into_iter().flatten() {
+            options.push(arg.as_str().unwrap().to_owned());
+        }
+        cli::parse(&options)?;
+        options.insert(0, "serve".into());
+        row["command"] = json!(env::current_exe()?);
+        row["args"] = json!(options);
+    }
+    let changes = clean(servers);
     let mut file = private_file(Path::new(output))?;
     writeln!(file, "{}", serde_json::to_string_pretty(&v)?)?;
     println!(

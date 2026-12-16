@@ -15,6 +15,8 @@ fn main() -> std::io::Result<()> {
     match action.as_str() {
         "serve" => session::run(cli::parse(rest)?),
         "entry" => config::entry(rest),
+        "wrap" => config::wrap(rest),
+        "catalogs" => catalog::describe(),
         "audit" => config::audit(rest),
         "dedupe" => config::dedupe(rest),
         "--version" | "version" | "-V" => {
